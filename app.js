@@ -106,7 +106,7 @@ function form(action){
  if(failed)return modal('<div class="inside"><h2 id="heading">โหลดข้อมูลไม่ได้</h2><button class="green" data-do="retry">ลองอีกครั้ง</button>'+exit+'</div>')
  const picker='<fieldset class="faces"><legend>รูปโปรไฟล์</legend>'+faces.map((face,i)=>'<label><input type="radio" name="portrait" aria-label="'+face+'" value="'+i+'" '+(i===portrait?'checked':'')+'><span>'+face+'</span></label>').join('')+'</fieldset>'
  const tag=member?'<label>ชื่อผู้ใช้ (ไม่บังคับ)<input id="handle" pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" autocapitalize="none" placeholder="อังกฤษ ตัวเลข หรือ _ จำนวน 3–20 ตัว"></label>':''
- const google=googleReady?'<button type="button" class="outline" data-do="google">เข้าสู่ระบบด้วย Google</button>':''
+ const google=cloud.enabled?'<div id="oauth" '+(googleReady?'':'hidden')+'><button type="button" class="outline" data-do="google">เข้าสู่ระบบด้วย Google</button><a href="privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a></div>':''
  modal('<form class="inside" id="setup"  ><h2 id="heading">โปรไฟล์ของฉัน</h2>'+picker+'<label>ชื่อที่แสดง<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label>'+tag+'<button class="green">บันทึกโปรไฟล์</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+google+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
  if(member)$('#handle').value=handle
  if(member)$('#email').textContent=member.email
@@ -162,4 +162,4 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&document.a
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 profile();banner();filter()
 if(cloud.enabled)cloud.start(switchAccount).catch(()=>toast('เชื่อมระบบสมาชิกไม่ได้ ใช้โหมดผู้เยี่ยมชม'))
-if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok}).catch(()=>{})
+if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok;if($('#oauth'))$('#oauth').hidden=!ok}).catch(()=>{})
