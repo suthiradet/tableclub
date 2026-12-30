@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>โต๊ะเพื่อน · ห้องบอร์ดเกม</title>
+<meta name="theme-color" content="#faf7ef">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<body>
+<header>
+ <button class="brand" data-view="home"><i data-icon="dice"></i>โต๊ะเพื่อน</button>
+ <div class="top">
+  <label class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" placeholder="ค้นหาเกม..." aria-label="ค้นหาเกม"><kbd>/</kbd></label>
+  <button class="join" data-do="join"><i data-icon="users"></i>เข้าห้องเพื่อน</button>
+  <button class="account" data-do="profile" aria-label="แก้ไขโปรไฟล์"><span class="avatar art a2"></span><span id="username"></span><i data-icon="chevron-right"></i></button>
+ </div>
+</header>
+<aside>
+ <nav>
+ <button data-view="home"><i data-icon="home"></i>หน้าแรก</button>
+ <button data-view="all"><i data-icon="compass"></i>สำรวจเกม</button>
+ <button data-view="fav"><i data-icon="heart"></i>เกมโปรด<small id="count"></small></button>
+ </nav>
+ <div id="shelf"><h3>หมวดหมู่</h3><div class="categories"></div></div>
+ <button class="info" data-do="about"><i data-icon="book-open"></i>เกี่ยวกับโต๊ะเพื่อน</button>
+</aside>
+<main>
+ <section id="hero" aria-label="เกมเด่น"></section>
+ <section id="catalog">
+  <div class="title"><h1></h1><button id="see" data-view="all">ดูทั้งหมด<i data-icon="chevron-right"></i></button></div>
+  <div id="chips" class="categories"></div>
+  <div class="cards" id="games"></div>
+ </section>
+ <button class="phoneinfo" data-do="about">เกี่ยวกับโต๊ะเพื่อน</button>
+</main>
+<dialog aria-labelledby="heading"><button class="close" aria-label="ปิด" data-do="close"><i data-icon="x"></i></button><div id="details"></div></dialog>
+<div role="status" id="notice"></div>
+<script type="module" src="app.js"></script>
+</body></html>
