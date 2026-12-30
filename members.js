@@ -1,0 +1,36 @@
+import {projectUrl, publishableKey} from './config.js'
+export const enabled = Boolean(projectUrl && publishableKey)
+let client
+export async function start(onChange) {
+  const {createClient} = await import('./vendor/supabase-2.121.0.js')
+  client = createClient(projectUrl,publishableKey,{auth:{flowType:'pkce'}})
+  client.auth.onAuthStateChange((event,session)=>{
+    // Keep network requests outside the auth lock.
+    setTimeout(()=>onChange(session?.user || null),0)
+  })
+}
+export async function login(email) {
+  const {error} = await client.auth.signInWithOtp({email,options:{
+    emailRedirectTo:location.origin + location.pathname
+  }})
+  if(error) throw error
+}
+export async function logout(){
+  const {error}=await client.auth.signOut({scope:'local'})
+  if(error) throw error
+}
+export async function load(uid) {
+  const [profile, favorites] = await Promise.all([
+    client.from('tc_profiles').select('nickname').eq('user_id',uid).maybeSingle().throwOnError(),
+    client.from('tc_favorites').select('game_id').eq('user_id',uid).throwOnError()
+  ])
+  return {name:profile.data?.nickname || 'สมาชิก',ids:favorites.data.map(row=>row.game_id)}
+}
+export function rename(user_id,nickname){
+  return client.from('tc_profiles').upsert({user_id,nickname}).throwOnError()
+}
+export function favorite(user_id,game_id,add){
+  const table=client.from('tc_favorites')
+  return (add ? table.upsert({user_id,game_id},{ignoreDuplicates:true})
+    : table.delete().match({user_id,game_id})).throwOnError()
+}

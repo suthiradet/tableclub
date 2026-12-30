@@ -137,3 +137,4 @@ a{color:var(--green)}
 }
 @media(max-width:355px){.join svg,.meta b:last-of-type{display:none}.sub{gap:4px}.brand{font-size:19px}.actions{gap:6px}.arrows{right:10px}.intro{padding-left:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#email{overflow-wrap:anywhere}#setup .plain{margin:auto}.inside button:disabled{opacity:.6;cursor:wait}

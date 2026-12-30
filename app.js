@@ -1,3 +1,4 @@
+import * as cloud from './members.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s), icon=k=>'<i aria-hidden="true">'+icons[k]+'</i>'
 for(const el of document.querySelectorAll('[data-icon]')){el.innerHTML=icons[el.dataset.icon];el.setAttribute('aria-hidden','true')}
@@ -40,6 +41,48 @@ function game(id){
  const g=games[id]
  modal('<div class="detailart art a'+id+'"></div><div class="inside"><div class="detailtitle"><h2 id="heading">'+g.name+'</h2>'+heart(id)+'</div><div class="sub">'+stat(g)+'<b></b>'+categories[g.cat]+'</div><p>'+g.desc+'</p>'+(id?'<div class="message">เกมตัวอย่าง · ยังไม่เปิดให้เล่น</div>':'<button class="green" data-do="launch">'+icon('play')+'เล่นครอสเวิร์ดคาเฟ่ ↗</button><button class="outline" data-do="join">เข้าห้องเพื่อน</button><button class="plain" data-do="guide">วิธีเล่น</button>')+'</div>')
 }
+let member=null, loading=false, failed=false, generation=0
+const pending=new Set()
+function displayAccount(name,ids){
+  username=name
+  fav.clear()
+  for(const id of ids) fav.add(id)
+  profile();banner();filter()
+}
+async function switchAccount(user,force=false){
+  if(!force && member?.id===user?.id)return
+  const version=++generation
+  member=user;failed=false;loading=!!user
+  dialog.close()
+  if(!user)return displayAccount(read('name','ผู้เล่น'),read('favorites',[]))
+  displayAccount('กำลังโหลด…',[])
+  try{
+    const data=await cloud.load(user.id)
+    if(version===generation)displayAccount(data.name,data.ids)
+  }catch{
+    if(version===generation){failed=true;displayAccount('ลองอีกครั้ง',[])}
+  }finally{if(version===generation)loading=false}
+}
+function showLogin(){
+  modal('<form class="inside" id="signin"><h2 id="heading">เข้าสู่ระบบทีมทดสอบ</h2><p>ช่วงทดสอบ รับลิงก์ได้เฉพาะอีเมลทีมงาน ผู้เล่นทั่วไปยังเล่นและเก็บเกมโปรดในเครื่องได้</p><label>อีเมล<input type="email" autocomplete="email" required></label><button class="green">ส่งลิงก์เข้าใช้</button><p role="status"></p></form>')
+  const form=$('#signin'), button=form.querySelector('button')
+  form.onsubmit=async e=>{
+    e.preventDefault();button.disabled=true
+    try{
+      await cloud.login(form.querySelector('input').value.trim())
+      if(form.isConnected)modal('<div class="inside"><h2 id="heading">เช็กอีเมลของคุณ</h2><p>เปิดลิงก์ในเบราว์เซอร์นี้เพื่อเข้าสู่ระบบ หากไม่เห็นอีเมล ลองดูในจดหมายขยะ</p><button class="green" data-do="close">กลับหน้าหลัก</button></div>')
+    }catch{
+      form.querySelector('[role=status]').textContent='ส่งลิงก์ไม่ได้ โปรดตรวจอีเมลแล้วลองใหม่ภายหลัง'
+      button.disabled=false
+    }
+  }
+}
+function problem(message){
+  if(!dialog.open)return toast(message)
+  let p=$('#problem')
+  if(!p){p=document.createElement('p');p.id='problem';p.className='message';p.role='alert';$('#details .inside').append(p)}
+  p.textContent=message
+}
 function form(action){
  const url='https://crossword-webgame.onrender.com/'
  if(action==='launch')return window.open(url,'_blank','noopener')
@@ -47,16 +90,31 @@ function form(action){
   modal('<form class="inside" action="'+url+'" target="_blank" rel="noopener" method="get"><h2 id="heading">เข้าห้องเพื่อน</h2><label>รหัสห้องครอสเวิร์ด<input id="code" name="room" pattern="[a-zA-Z0-9]{5}" required maxlength="5" placeholder="รหัสห้อง 5 ตัว" autocomplete="off"></label><p>เลือกชื่อและยืนยันเข้าห้องในแท็บเกมที่เปิดขึ้น</p><button class="green">ไปที่ห้องครอสเวิร์ด ↗</button></form>')
   return
  }
- modal('<form class="inside" id="setup"><h2 id="heading">โปรไฟล์ของฉัน</h2><label>ชื่อบนหน้าเว็บนี้<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label><button class="green">บันทึกชื่อ</button></form>')
+ if(action==='login')return showLogin()
+ if(action==='logout')return cloud.logout().catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))
+ if(action==='retry')return switchAccount(member,true)
+ if(loading)return toast('กำลังโหลดบัญชี')
+ const exit='<button type="button" class="plain" data-do="logout">ออกจากระบบ</button>'
+ if(failed)return modal('<div class="inside"><h2 id="heading">โหลดข้อมูลไม่ได้</h2><button class="green" data-do="retry">ลองอีกครั้ง</button>'+exit+'</div>')
+ modal('<form class="inside" id="setup" ><h2 id="heading">โปรไฟล์ของฉัน</h2><label>ชื่อบนหน้าเว็บนี้<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label><button class="green">บันทึกชื่อ</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
+ if(member)$('#email').textContent=member.email
  $('#name').value=username==='ผู้เล่น'?'':username
  $('#name').oninput=e=>e.target.setCustomValidity('')
- $('#setup').onsubmit=e=>{
+ $('#setup').onsubmit=async e=>{
   e.preventDefault();const n=$('#name').value.trim()
   if(!n){$('#name').setCustomValidity('ใส่ชื่อเล่นก่อน');return $('#name').reportValidity()}
-  username=n;save('name',n);profile();dialog.close();toast('บันทึกชื่อแล้ว')
+  const version=generation,button=e.target.querySelector('.green')
+  button.disabled=true
+  try{
+    if(member)await cloud.rename(member.id,n)
+    else save('name',n)
+    if(version!==generation)return
+    username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกชื่อแล้ว')
+  }catch{problem('บันทึกชื่อไม่ได้ ลองอีกครั้ง')}
+  finally{button.disabled=false}
  }
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const el=e.target.closest('button');if(!el)return
  const d=el.dataset
  if(d.view||d.cat!==undefined){
@@ -64,17 +122,29 @@ document.addEventListener('click',e=>{
  }else if(d.slide!==undefined||d.scroll){
   slide=d.scroll?(slide+Number(d.scroll)+slides.length)%slides.length:Number(d.slide);banner()
  }else if(d.fav!==undefined){
-  const id=Number(d.fav);fav.has(id)?fav.delete(id):fav.add(id);save('favorites',[...fav])
+  if(loading||failed)return problem('เปิดโปรไฟล์เพื่อตรวจสอบการเชื่อมต่อ')
+  const id=Number(d.fav),add=!fav.has(id),version=generation
+  if(pending.has(id))return
+  if(member){
+    pending.add(id)
+    try{await cloud.favorite(member.id,id,add)}
+    catch{return problem('บันทึกเกมโปรดไม่ได้ ลองอีกครั้ง')}
+    finally{pending.delete(id)}
+    if(version!==generation)return
+  }
+  add?fav.add(id):fav.delete(id)
+  if(!member)save('favorites',[...fav])
   document.querySelectorAll('[data-fav="'+id+'"]').forEach(b=>b.setAttribute('aria-pressed',fav.has(id)))
   $('#count').textContent=fav.size||'';if(view==='fav')filter()
   if(!dialog.open)toast(fav.has(id)?'เพิ่มในเกมโปรดแล้ว':'นำออกจากเกมโปรดแล้ว')
  }else if(d.game!==undefined)game(Number(d.game))
  else if(d.do==='close')dialog.close()
  else if(d.do==='guide')modal('<div class="inside"><h2 id="heading">วิธีเล่นครอสเวิร์ด</h2><ol><li>แต่ละคนจั่วเบี้ย 7 ตัว</li><li>เรียงคำแนวนอนหรือแนวตั้ง คำแรกผ่านดาวกลางกระดาน</li><li>ต่อคำใหม่ให้เชื่อมคำเก่า ทุกคำต้องสะกดถูก</li><li>ใช้ช่องโบนัสเพื่อเพิ่มคะแนน หรือแลกเบี้ยและผ่านตาได้</li></ol><button class="green" data-game="0">กลับไปที่เกม</button></div>')
- else if(d.do==='about')modal('<div class="inside"><h2 id="heading">โต๊ะเพื่อน</h2><p>พื้นที่รวมบอร์ดเกมสำหรับเพื่อนและครอบครัว</p><p>รุ่นตัวอย่างหน้าแรก เกมอื่น ๆ เป็นแนวคิดสำหรับอนาคต ชื่อและเกมโปรดเก็บในเบราว์เซอร์นี้</p><p>Icons by IconSaga · <a href="https://iconsaga.com" target="_blank" rel="noopener">iconsaga.com</a></p></div>')
+ else if(d.do==='about')modal('<div class="inside"><h2 id="heading">โต๊ะเพื่อน</h2><p>พื้นที่รวมบอร์ดเกมสำหรับเพื่อนและครอบครัว</p><p>รุ่นตัวอย่างหน้าแรก เกมอื่น ๆ เป็นแนวคิดสำหรับอนาคต ข้อมูลผู้เยี่ยมชมเก็บในเบราว์เซอร์นี้</p><p>Icons by IconSaga · <a href="https://iconsaga.com" target="_blank" rel="noopener">iconsaga.com</a></p></div>')
  else if(d.do)form(d.do)
 })
 $('#search').oninput=()=>{view='all';category=0;filter()}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&document.activeElement!==$('#search')){e.preventDefault();$('#search').focus()}})
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 profile();banner();filter()
+if(cloud.enabled)cloud.start(switchAccount).catch(()=>toast('เชื่อมระบบสมาชิกไม่ได้ ใช้โหมดผู้เยี่ยมชม'))
