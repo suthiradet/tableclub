@@ -138,3 +138,11 @@ a{color:var(--green)}
 @media(max-width:355px){.join svg,.meta b:last-of-type{display:none}.sub{gap:4px}.brand{font-size:19px}.actions{gap:6px}.arrows{right:10px}.intro{padding-left:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #email{overflow-wrap:anywhere}#setup .plain{margin:auto}.inside button:disabled{opacity:.6;cursor:wait}
+.account .portrait{display:grid;place-items:center;background:#ffebbb;font-size:23px}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0;border:none;margin:12px 0}
+.faces legend{margin-bottom:6px}
+.inside .faces label{position:relative;display:block;margin:0;cursor:pointer}
+.faces span{display:grid;place-items:center;font-size:28px;background:#f6f0e4;border:2px solid transparent;border-radius:14px;min-height:46px}
+.inside .faces input{position:absolute;inset:0;margin:0;opacity:0;height:100%;cursor:pointer}
+.faces input:checked+span{border-color:var(--green);background:#ffebbb}
+.faces input:focus-visible+span{outline:3px solid #ca8430}

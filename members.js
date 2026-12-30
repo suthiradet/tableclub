@@ -21,16 +21,27 @@ export async function logout(){
 }
 export async function load(uid) {
   const [profile, favorites] = await Promise.all([
-    client.from('tc_profiles').select('nickname').eq('user_id',uid).maybeSingle().throwOnError(),
+    client.from('tc_profiles').select('nickname,avatar,handle').eq('user_id',uid).maybeSingle().throwOnError(),
     client.from('tc_favorites').select('game_id').eq('user_id',uid).throwOnError()
   ])
-  return {name:profile.data?.nickname || 'สมาชิก',ids:favorites.data.map(row=>row.game_id)}
+  return {avatar:profile.data?.avatar,handle:profile.data?.handle,name:profile.data?.nickname || 'สมาชิก',ids:favorites.data.map(row=>row.game_id)}
 }
-export function rename(user_id,nickname){
-  return client.from('tc_profiles').upsert({user_id,nickname}).throwOnError()
+export function rename(user_id,nickname,avatar,handle){
+  return client.from('tc_profiles').upsert({user_id,nickname,avatar,handle}).throwOnError()
 }
 export function favorite(user_id,game_id,add){
   const table=client.from('tc_favorites')
   return (add ? table.upsert({user_id,game_id},{ignoreDuplicates:true})
     : table.delete().match({user_id,game_id})).throwOnError()
+}
+
+export async function googleEnabled(){
+  const res=await fetch(projectUrl+'/auth/v1/settings',{headers:{apikey:publishableKey}})
+  return res.ok && (await res.json()).external?.google===true
+}
+export async function google(){
+  const {error}=await client.auth.signInWithOAuth({provider:'google',options:{
+    redirectTo:location.origin+location.pathname
+  }})
+  if(error)throw error
 }

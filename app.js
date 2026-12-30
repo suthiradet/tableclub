@@ -18,7 +18,13 @@ const fav=new Set(read('favorites',[])), slides=[0,1,3]
 let view='home',category=0,slide=0,username=read('name','ผู้เล่น'),timer
 const dialog=$('dialog')
 function toast(s){clearTimeout(timer);$('#notice').textContent=s;timer=setTimeout(()=>$('#notice').textContent='',2200)}
-function profile(){$('#username').textContent=username;$('.account').title=username}
+const faces=['🐱','🐶','🦊','🐼','🐸','🐰','🐯','🐻']
+let portrait=read('avatar',0),handle='',googleReady=false
+function profile(){
+  const face=$('.avatar')
+  face.className='avatar portrait'
+  face.textContent=faces[portrait]||faces[0]
+  $('#username').textContent=username;$('.account').title=username}
 function heart(id){return '<button class="heart" aria-label="เกมโปรด '+games[id].name+'" aria-pressed="'+fav.has(id)+'" data-fav="'+id+'">'+icon('heart')+'</button>'}
 function stat(g){return '<span class="stat">'+icon('users')+g.n+' คน</span>'}
 function banner(){
@@ -43,7 +49,8 @@ function game(id){
 }
 let member=null, loading=false, failed=false, generation=0
 const pending=new Set()
-function displayAccount(name,ids){
+function displayAccount(name,ids,picture=0,tag=''){
+  portrait=picture;handle=tag||''
   username=name
   fav.clear()
   for(const id of ids) fav.add(id)
@@ -54,11 +61,11 @@ async function switchAccount(user,force=false){
   const version=++generation
   member=user;failed=false;loading=!!user
   dialog.close()
-  if(!user)return displayAccount(read('name','ผู้เล่น'),read('favorites',[]))
+  if(!user)return displayAccount(read('name','ผู้เล่น'),read('favorites',[]),read('avatar',0))
   displayAccount('กำลังโหลด…',[])
   try{
     const data=await cloud.load(user.id)
-    if(version===generation)displayAccount(data.name,data.ids)
+    if(version===generation)displayAccount(data.name,data.ids,data.avatar,data.handle)
   }catch{
     if(version===generation){failed=true;displayAccount('ลองอีกครั้ง',[])}
   }finally{if(version===generation)loading=false}
@@ -90,13 +97,18 @@ function form(action){
   modal('<form class="inside" action="'+url+'" target="_blank" rel="noopener" method="get"><h2 id="heading">เข้าห้องเพื่อน</h2><label>รหัสห้องครอสเวิร์ด<input id="code" name="room" pattern="[a-zA-Z0-9]{5}" required maxlength="5" placeholder="รหัสห้อง 5 ตัว" autocomplete="off"></label><p>เลือกชื่อและยืนยันเข้าห้องในแท็บเกมที่เปิดขึ้น</p><button class="green">ไปที่ห้องครอสเวิร์ด ↗</button></form>')
   return
  }
+ if(action==='google')return cloud.google().catch(()=>problem('เชื่อมต่อ Google ไม่สำเร็จ'))
  if(action==='login')return showLogin()
  if(action==='logout')return cloud.logout().catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))
  if(action==='retry')return switchAccount(member,true)
  if(loading)return toast('กำลังโหลดบัญชี')
  const exit='<button type="button" class="plain" data-do="logout">ออกจากระบบ</button>'
  if(failed)return modal('<div class="inside"><h2 id="heading">โหลดข้อมูลไม่ได้</h2><button class="green" data-do="retry">ลองอีกครั้ง</button>'+exit+'</div>')
- modal('<form class="inside" id="setup" ><h2 id="heading">โปรไฟล์ของฉัน</h2><label>ชื่อบนหน้าเว็บนี้<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label><button class="green">บันทึกชื่อ</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
+ const picker='<fieldset class="faces"><legend>รูปโปรไฟล์</legend>'+faces.map((face,i)=>'<label><input type="radio" name="portrait" aria-label="'+face+'" value="'+i+'" '+(i===portrait?'checked':'')+'><span>'+face+'</span></label>').join('')+'</fieldset>'
+ const tag=member?'<label>ชื่อผู้ใช้ (ไม่บังคับ)<input id="handle" pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" autocapitalize="none" placeholder="อังกฤษ ตัวเลข หรือ _ จำนวน 3–20 ตัว"></label>':''
+ const google=googleReady?'<button type="button" class="outline" data-do="google">เข้าสู่ระบบด้วย Google</button>':''
+ modal('<form class="inside" id="setup"  ><h2 id="heading">โปรไฟล์ของฉัน</h2>'+picker+'<label>ชื่อที่แสดง<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label>'+tag+'<button class="green">บันทึกโปรไฟล์</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+google+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
+ if(member)$('#handle').value=handle
  if(member)$('#email').textContent=member.email
  $('#name').value=username==='ผู้เล่น'?'':username
  $('#name').oninput=e=>e.target.setCustomValidity('')
@@ -106,11 +118,13 @@ function form(action){
   const version=generation,button=e.target.querySelector('.green')
   button.disabled=true
   try{
-    if(member)await cloud.rename(member.id,n)
-    else save('name',n)
+    const pic=Number(e.target.elements.portrait.value)
+    const nextHandle=member?$('#handle').value.toLowerCase():''
+    if(member)await cloud.rename(member.id,n,pic,nextHandle||null)
+    else {save('name',n);save('avatar',pic)}
     if(version!==generation)return
-    username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกชื่อแล้ว')
-  }catch{problem('บันทึกชื่อไม่ได้ ลองอีกครั้ง')}
+    portrait=pic;handle=nextHandle;username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกโปรไฟล์แล้ว')
+  }catch(err){problem(err.code==='23505'?'ชื่อผู้ใช้นี้มีคนใช้แล้ว':'บันทึกโปรไฟล์ไม่ได้ ลองอีกครั้ง')}
   finally{button.disabled=false}
  }
 }
@@ -148,3 +162,4 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&document.a
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 profile();banner();filter()
 if(cloud.enabled)cloud.start(switchAccount).catch(()=>toast('เชื่อมระบบสมาชิกไม่ได้ ใช้โหมดผู้เยี่ยมชม'))
+if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok}).catch(()=>{})
