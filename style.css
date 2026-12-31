@@ -147,3 +147,31 @@ a{color:var(--green)}
 .faces input:checked+span{border-color:var(--green);background:#ffebbb}
 .faces input:focus-visible+span{outline:3px solid #ca8430}
 #oauth{text-align:center}#oauth a{display:inline-block;font-size:14px;color:var(--green);padding:8px}
+nav [data-social]{position:relative}
+#socialBadge:not(:empty){background:#ae4225;color:white;padding:0 6px;border-radius:15px;position:absolute;right:6px;top:4px;font:600 13px/20px system-ui}
+#onlineFriends{margin-top:20px}
+#onlineFriends>div{display:flex;gap:10px;overflow:auto;padding:9px 0}
+#onlineFriends button,.social button[data-social]{background:#e3f1e5;color:#15553a;padding:6px 12px;white-space:nowrap}
+#onlineFriends button{border:1px solid #cfdfcc;border-radius:30px}
+.friendFace{position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;font-size:23px;background:#ffebbb}
+.friendFace.online:after{content:"";position:absolute;right:-1px;bottom:0;background:#23975c;border:2px solid white;border-radius:50%;width:10px;height:10px}
+.social form,.friendRow,.social label.playing{display:flex;align-items:center;gap:8px;margin:10px 0}
+.social form input{min-width:0;margin:0}
+.social label.playing input{width:20px;height:20px;margin:0;accent-color:var(--green)}
+.social label.playing{font-size:14px}
+.inside.social button:not(.heart){height:auto;min-height:39px;margin:0;width:auto;font-size:15px;padding:6px 11px}
+.social form button,.social button[data-social=accept]{background:var(--green);color:white;white-space:nowrap}
+.friendRow{border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.identity{display:flex;flex-direction:column;flex:1;min-width:85px;overflow-wrap:anywhere}
+.friendRow small,.social time{color:#60665b;font-size:13px}
+.social button[data-social=forget],.social button[data-social=remove]{color:#944531;background:#faeee6;margin-left:auto}
+#socialNote{color:#96431c;font-size:14px}
+.social h3{margin:17px 0 4px}
+.social h2{overflow-wrap:anywhere}
+.social summary{cursor:pointer;color:var(--green)}
+#talkLog{height:34dvh;overflow:auto;background:#f6f2e9;padding:10px;border-radius:14px}
+#talkLog div{width:fit-content;max-width:88%;padding:8px 12px;border-radius:15px;overflow-wrap:anywhere;white-space:pre-wrap;background:white;margin-bottom:7px}
+#talkLog .mine{margin-left:auto;background:#d6ebd9}
+#talkLog a{color:var(--green);font-weight:bold}
+#talkLog time{display:block;font-size:11px}
+@media(max-width:480px){.inside.social{padding:20px 16px}nav button{padding-inline:2px}}

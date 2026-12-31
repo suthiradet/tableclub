@@ -45,3 +45,8 @@ export async function google(){
   }})
   if(error)throw error
 }
+export async function social(op,peer='',payload=''){
+  const {data,error}=await client.rpc('tc_social',{op,peer,payload})
+  if(error)throw error
+  return data
+}

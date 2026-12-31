@@ -1,3 +1,4 @@
+import {friends} from './friends.js'
 import * as cloud from './members.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s), icon=k=>'<i aria-hidden="true">'+icons[k]+'</i>'
@@ -34,6 +35,7 @@ function banner(){
 function filter(){
  const q=$('#search').value.trim().toLowerCase(),home=view==='home'&&!q
  $('#hero').hidden=!home;$('#see').hidden=!home
+ network.render()
  $('#chips').classList.toggle('browse',!home)
  $('h1').textContent=q?'ผลการค้นหา':home?'เกมแนะนำ':view==='fav'?'เกมโปรด':category?categories[category]:'สำรวจเกม'
  $('#count').textContent=fav.size||''
@@ -59,13 +61,14 @@ function displayAccount(name,ids,picture=0,tag=''){
 async function switchAccount(user,force=false){
   if(!force && member?.id===user?.id)return
   const version=++generation
+  network.reset(null)
   member=user;failed=false;loading=!!user
   dialog.close()
   if(!user)return displayAccount(read('name','ผู้เล่น'),read('favorites',[]),read('avatar',0))
   displayAccount('กำลังโหลด…',[])
   try{
     const data=await cloud.load(user.id)
-    if(version===generation)displayAccount(data.name,data.ids,data.avatar,data.handle)
+    if(version===generation){displayAccount(data.name,data.ids,data.avatar,data.handle);network.reset(user.id,handle)}
   }catch{
     if(version===generation){failed=true;displayAccount('ลองอีกครั้ง',[])}
   }finally{if(version===generation)loading=false}
@@ -99,13 +102,13 @@ function form(action){
  }
  if(action==='google')return cloud.google().catch(()=>problem('เชื่อมต่อ Google ไม่สำเร็จ'))
  if(action==='login')return showLogin()
- if(action==='logout')return cloud.logout().catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))
+ if(action==='logout')return Promise.resolve(network.offline()).then(()=>cloud.logout()).catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))
  if(action==='retry')return switchAccount(member,true)
  if(loading)return toast('กำลังโหลดบัญชี')
  const exit='<button type="button" class="plain" data-do="logout">ออกจากระบบ</button>'
  if(failed)return modal('<div class="inside"><h2 id="heading">โหลดข้อมูลไม่ได้</h2><button class="green" data-do="retry">ลองอีกครั้ง</button>'+exit+'</div>')
  const picker='<fieldset class="faces"><legend>รูปโปรไฟล์</legend>'+faces.map((face,i)=>'<label><input type="radio" name="portrait" aria-label="'+face+'" value="'+i+'" '+(i===portrait?'checked':'')+'><span>'+face+'</span></label>').join('')+'</fieldset>'
- const tag=member?'<label>ชื่อผู้ใช้ (ไม่บังคับ)<input id="handle" pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" autocapitalize="none" placeholder="อังกฤษ ตัวเลข หรือ _ จำนวน 3–20 ตัว"></label>':''
+ const tag=member?'<label>ชื่อผู้ใช้ (ไม่บังคับ)<input id="handle" pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" autocapitalize="none" placeholder="อังกฤษ ตัวเลข หรือ _ จำนวน 3–20 ตัว"></label><small>คนที่ค้นหาชื่อผู้ใช้ตรงกันจะเห็นชื่อและรูปของคุณ เพื่อนจะเห็นสถานะออนไลน์</small>':''
  const google=cloud.enabled?'<div id="oauth" '+(googleReady?'':'hidden')+'><button type="button" class="outline" data-do="google">เข้าสู่ระบบด้วย Google</button><a href="privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a></div>':''
  modal('<form class="inside" id="setup"  ><h2 id="heading">โปรไฟล์ของฉัน</h2>'+picker+'<label>ชื่อที่แสดง<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label>'+tag+'<button class="green">บันทึกโปรไฟล์</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+google+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
  if(member)$('#handle').value=handle
@@ -123,7 +126,7 @@ function form(action){
     if(member)await cloud.rename(member.id,n,pic,nextHandle||null)
     else {save('name',n);save('avatar',pic)}
     if(version!==generation)return
-    portrait=pic;handle=nextHandle;username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกโปรไฟล์แล้ว')
+    portrait=pic;handle=nextHandle;if(member)network.reset(member.id,handle);username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกโปรไฟล์แล้ว')
   }catch(err){problem(err.code==='23505'?'ชื่อผู้ใช้นี้มีคนใช้แล้ว':'บันทึกโปรไฟล์ไม่ได้ ลองอีกครั้ง')}
   finally{button.disabled=false}
  }
@@ -160,6 +163,7 @@ document.addEventListener('click',async e=>{
 $('#search').oninput=()=>{view='all';category=0;filter()}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&document.activeElement!==$('#search')){e.preventDefault();$('#search').focus()}})
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+const network=friends({modal,faces,profile:()=>form('profile'),toast})
 profile();banner();filter()
 if(cloud.enabled)cloud.start(switchAccount).catch(()=>toast('เชื่อมระบบสมาชิกไม่ได้ ใช้โหมดผู้เยี่ยมชม'))
 if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok;if($('#oauth'))$('#oauth').hidden=!ok}).catch(()=>{})
