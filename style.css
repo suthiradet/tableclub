@@ -23,8 +23,8 @@ header{width:100%;height:var(--top);border-bottom:1px solid var(--line);gap:0}
 .search input{width:100%;outline:none;color:var(--ink);font-size:16px}
 .search:focus-within{border-color:#559279}
 kbd{font:14px sans-serif;padding:2px 7px;border:1px solid #dbdbd1;border-radius:5px;background:#fffef9}
-.join,.green{color:white;background:var(--green);height:44px;padding:0 19px;white-space:nowrap}
-.join:hover,.green:hover{background:#287354}
+.green{color:white;background:var(--green);height:44px;padding:0 19px;white-space:nowrap}
+.green:hover{background:#287354}
 .avatar{display:block;width:40px;height:40px;border:2px solid white;box-shadow:0 0 0 1px #dacbaa;border-radius:50%}
 .account .avatar{background-size:440% auto;background-position:50% 5%}
 .account i{transform:rotate(90deg)}.account svg{width:16px}
@@ -122,7 +122,7 @@ a{color:var(--green)}
  :root{--g:16px;--top:112px}
  header{align-items:flex-start;padding-top:12px}.top{justify-content:flex-end;gap:12px;padding:0}
  .brand{font-size:21px;gap:7px}.brand i{width:33px;height:33px}.brand svg{width:25px;height:25px}
- .join{font-size:14px;padding:0 12px;gap:6px;height:37px}.join svg{width:17px}.avatar{width:36px;height:36px}
+ .avatar{width:36px;height:36px}
  .search{position:absolute;top:59px;left:var(--g);right:var(--g);max-width:none;height:40px}kbd{display:none}
  main{padding-top:16px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 12px}
  #hero{height:270px;min-height:0;border-radius:19px;align-items:flex-end}
@@ -135,7 +135,7 @@ a{color:var(--green)}
  .title{margin:18px 0 10px}h1{font-size:22px}strong{font-size:17px;margin:9px 0 4px}
  .cover{border-radius:14px}article .heart{width:31px;height:31px;right:7px;top:7px}.soon{font-size:11px;bottom:7px;left:7px}.sub{font-size:12px;gap:6px}
 }
-@media(max-width:355px){.join svg,.meta b:last-of-type{display:none}.sub{gap:4px}.brand{font-size:19px}.actions{gap:6px}.arrows{right:10px}.intro{padding-left:12px}}
+@media(max-width:355px){.meta b:last-of-type{display:none}.sub{gap:4px}.brand{font-size:19px}.actions{gap:6px}.arrows{right:10px}.intro{padding-left:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #email{overflow-wrap:anywhere}#setup .plain{margin:auto}.inside button:disabled{opacity:.6;cursor:wait}
 .account .portrait{display:grid;place-items:center;background:#ffebbb;font-size:23px}
@@ -168,10 +168,10 @@ nav [data-social]{position:relative}
 #socialNote{color:#96431c;font-size:14px}
 .social h3{margin:17px 0 4px}
 .social h2{overflow-wrap:anywhere}
-.social summary{cursor:pointer;color:var(--green)}
+
 #talkLog{height:34dvh;overflow:auto;background:#f6f2e9;padding:10px;border-radius:14px}
 #talkLog div{width:fit-content;max-width:88%;padding:8px 12px;border-radius:15px;overflow-wrap:anywhere;white-space:pre-wrap;background:white;margin-bottom:7px}
 #talkLog .mine{margin-left:auto;background:#d6ebd9}
-#talkLog a{color:var(--green);font-weight:bold}
+
 #talkLog time{display:block;font-size:11px}
 @media(max-width:480px){.inside.social{padding:20px 16px}nav button{padding-inline:2px}}

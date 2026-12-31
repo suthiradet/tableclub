@@ -47,7 +47,7 @@ function filter(){
 function modal(html){$('#details').innerHTML=html;if(!dialog.open)dialog.showModal()}
 function game(id){
  const g=games[id]
- modal('<div class="detailart art a'+id+'"></div><div class="inside"><div class="detailtitle"><h2 id="heading">'+g.name+'</h2>'+heart(id)+'</div><div class="sub">'+stat(g)+'<b></b>'+categories[g.cat]+'</div><p>'+g.desc+'</p>'+(id?'<div class="message">เกมตัวอย่าง · ยังไม่เปิดให้เล่น</div>':'<button class="green" data-do="launch">'+icon('play')+'เล่นครอสเวิร์ดคาเฟ่ ↗</button><button class="outline" data-do="join">เข้าห้องเพื่อน</button><button class="plain" data-do="guide">วิธีเล่น</button>')+'</div>')
+ modal('<div class="detailart art a'+id+'"></div><div class="inside"><div class="detailtitle"><h2 id="heading">'+g.name+'</h2>'+heart(id)+'</div><div class="sub">'+stat(g)+'<b></b>'+categories[g.cat]+'</div><p>'+g.desc+'</p>'+(id?'<div class="message">เกมตัวอย่าง · ยังไม่เปิดให้เล่น</div>':'<button class="green" data-do="launch">'+icon('play')+'เล่นครอสเวิร์ดคาเฟ่ ↗</button><button class="plain" data-do="guide">วิธีเล่น</button>')+'</div>')
 }
 let member=null, loading=false, failed=false, generation=0
 const pending=new Set()
@@ -96,10 +96,6 @@ function problem(message){
 function form(action){
  const url='https://crossword-webgame.onrender.com/'
  if(action==='launch')return window.open(url,'_blank','noopener')
- if(action==='join'){
-  modal('<form class="inside" action="'+url+'" target="_blank" rel="noopener" method="get"><h2 id="heading">เข้าห้องเพื่อน</h2><label>รหัสห้องครอสเวิร์ด<input id="code" name="room" pattern="[a-zA-Z0-9]{5}" required maxlength="5" placeholder="รหัสห้อง 5 ตัว" autocomplete="off"></label><p>เลือกชื่อและยืนยันเข้าห้องในแท็บเกมที่เปิดขึ้น</p><button class="green">ไปที่ห้องครอสเวิร์ด ↗</button></form>')
-  return
- }
  if(action==='google')return cloud.google().catch(()=>problem('เชื่อมต่อ Google ไม่สำเร็จ'))
  if(action==='login')return showLogin()
  if(action==='logout')return Promise.resolve(network.offline()).then(()=>cloud.logout()).catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))

@@ -62,7 +62,7 @@ export function friends({modal,faces,profile,toast}) {
   function open(){
     stopChat()
     if(!user){
-      modal('<div class="inside social"><h2 id="heading">เพื่อน</h2><p>เข้าสู่ระบบเพื่อเพิ่มเพื่อน แชต และส่งคำเชิญเข้าห้องครอสเวิร์ด</p>'+btn('profile','เปิดโปรไฟล์เพื่อเข้าสู่ระบบ')+'</div>')
+      modal('<div class="inside social"><h2 id="heading">เพื่อน</h2><p>เข้าสู่ระบบเพื่อเพิ่มเพื่อนและแชตส่วนตัว</p>'+btn('profile','เปิดโปรไฟล์เพื่อเข้าสู่ระบบ')+'</div>')
       return
     }
     modal('<div class="inside social"><h2 id="heading">เพื่อน</h2>'+
@@ -98,9 +98,9 @@ export function friends({modal,faces,profile,toast}) {
     const scroll=force||!log.dataset.last||log.scrollHeight-log.clientHeight-log.scrollTop<48
     log.dataset.last=last
     log.innerHTML=messages.map(m=>{
-      const text=m.invite?'<a target="_blank" rel="noopener" href="https://crossword-webgame.onrender.com/?room='+encodeURIComponent(m.body)+'">เข้าห้อง '+esc(m.body)+' ↗</a>':esc(m.body)
+      const text=esc(m.body)
       return '<div class="'+(m.mine?'mine':'theirs')+'">'+text+'<time>'+new Date(m.sent).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</time></div>'
-    }).join('')||'<p>เริ่มคุยหรือส่งรหัสห้องให้เพื่อน</p>'
+    }).join('')||'<p>เริ่มคุยกับเพื่อน</p>'
     if(scroll)log.scrollTop=log.scrollHeight
     if(find(id)){find(id).unread=0;render()}
   }
@@ -109,15 +109,15 @@ export function friends({modal,faces,profile,toast}) {
     if(p?.state!=='friend')return open()
     stopChat();thread=id
     modal('<div class="inside social">'+btn('open','‹ เพื่อน')+'<h2 id="heading">'+esc(p.name)+'</h2><div class="friendRow">'+face(p)+'<small>'+status(p)+'</small>'+btn('forget','เลิกเป็นเพื่อน',id)+'</div><div id="talkLog" role="log"></div><div id="socialNote" role="status"></div>'+
-      '<form id="send"><input aria-label="ข้อความ" placeholder="พิมพ์ข้อความ…" required maxlength="500"><button>ส่ง</button></form>'+
-      '<details><summary>ชวนเข้าห้องครอสเวิร์ด</summary><p>สร้างห้องในเกม แล้วกรอกรหัสที่ได้รับ</p><form id="invite"><input aria-label="รหัสห้อง" required maxlength="5" pattern="[A-Za-z0-9]{5}" placeholder="รหัส 5 ตัว"><button>ส่งคำเชิญ</button></form></details></div>')
-    for(const form of [$('#send'),$('#invite')])form.onsubmit=async e=>{
+      '<form id="send"><input aria-label="ข้อความ" placeholder="พิมพ์ข้อความ…" required maxlength="500"><button>ส่ง</button></form></div>')
+    const form=$('#send')
+    form.onsubmit=async e=>{
       e.preventDefault()
       const field=form.querySelector('input'),button=form.querySelector('button'),text=field.value.trim()
       if(!text||button.disabled)return
       button.disabled=true;$('#socialNote').textContent=''
       try{
-        await social(form.id,id,form.id==='invite'?text.toUpperCase():text)
+        await social('send',id,text)
         if(!form.isConnected)return
         if(field.value.trim()===text)field.value=''
         await history(true)
