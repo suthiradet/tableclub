@@ -11,7 +11,7 @@
  <button class="brand" data-view="home"><i data-icon="dice"></i>โต๊ะเพื่อน</button>
  <div class="top">
   <label class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" placeholder="ค้นหาเกม..." aria-label="ค้นหาเกม"><kbd>/</kbd></label>
-  <button class="account" data-do="profile" aria-label="แก้ไขโปรไฟล์"><span class="avatar art a2"></span><span id="username"></span><i data-icon="chevron-right"></i></button>
+  <button class="account" data-view="profile" aria-label="โปรไฟล์ของฉัน"><span class="avatar art a2"></span><span id="username"></span><i data-icon="chevron-right"></i></button>
  </div>
 </header>
 <aside>
@@ -20,13 +20,27 @@
  <button data-view="all"><i data-icon="compass"></i>สำรวจเกม</button>
  <button data-view="fav"><i data-icon="heart"></i>เกมโปรด<small id="count"></small></button>
  <button data-social="open"><i data-icon="users"></i>เพื่อน<small id="socialBadge"></small></button>
- </nav>
+ <button data-view="profile"><span class="navPic"></span>โปรไฟล์</button></nav>
  <div id="shelf"><h3>หมวดหมู่</h3><div class="categories"></div></div>
  <button class="info" data-do="about"><i data-icon="book-open"></i>เกี่ยวกับโต๊ะเพื่อน</button>
 </aside>
 <main>
+ <section id="player" hidden>
+  <div class="playerCard"><div id="bigPic"></div><div class="who"><h2 id="myName"></h2><span id="myTag"></span></div><button class="gold" data-do="profile">แก้ไขโปรไฟล์</button></div>
+  <div id="access"></div>
+  <div class="numbers">
+   <button data-social="open"><strong id="nFriends">0</strong>เพื่อน</button>
+   <button data-view="fav"><strong id="nLikes">0</strong>เกมโปรด</button>
+   <div><strong id="nOpens">0</strong>ครั้งที่เปิดเกม</div>
+  </div>
+  <div class="profileFriends"><h2>เพื่อนของฉัน</h2><button class="plain" data-social="open">จัดการเพื่อน</button></div>
+  <div id="myFriends"></div>
+ </section>
  <section id="hero" aria-label="เกมเด่น"></section>
- <section id="onlineFriends" hidden></section>
+ <div id="rail">
+  <section id="recent"></section>
+  <section id="onlineFriends"></section>
+ </div>
  <section id="catalog">
   <div class="title"><h1></h1><button id="see" data-view="all">ดูทั้งหมด<i data-icon="chevron-right"></i></button></div>
   <div id="chips" class="categories"></div>

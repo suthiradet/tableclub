@@ -175,3 +175,81 @@ nav [data-social]{position:relative}
 
 #talkLog time{display:block;font-size:11px}
 @media(max-width:480px){.inside.social{padding:20px 16px}nav button{padding-inline:2px}}
+/* TableClub home and player */
+:root{--paper:#f6f3ea;--green:#13533f;--line:#e5dfd1}
+.meta b,.sub b{display:block}
+.identity b,.social b{background:none;width:auto;height:auto;opacity:1}
+#hero{box-shadow:0 8px 20px #3f311614}
+.account{border-radius:28px;background:#f4f2e9;padding:4px 12px 4px 4px}
+.navPic,#bigPic,#previewPic{display:grid;place-items:center;border-radius:50%;background:#ffdf99;flex:none}
+.navPic{width:23px;height:23px;font-size:16px}
+.navPic img,#bigPic img,#previewPic img,.portrait img,.friendFace img{height:100%;width:100%;border-radius:50%;object-fit:cover;min-width:0;min-height:0}
+#rail{display:grid;grid-template-columns:minmax(270px, .85fr) minmax(0,1.45fr);gap:16px;margin-top:20px}
+#rail.personal{display:block}
+#rail section,#myFriends,.numbers{background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:16px 20px;min-width:0}
+#rail h2,.profileFriends h2{font-size:19px}
+#rail .railTitle,.profileFriends{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;min-height:30px}
+#onlineFriends{margin:0}
+#onlineFriends .railTitle button{font-size:14px;color:var(--green);background:none;padding:4px}
+#onlineFriends em{font:600 14px A;background:#ddf3df;color:#18543e;border-radius:22px;padding:2px 9px}
+#onlineFriends .onlineList{min-height:58px;align-items:center;padding:0;margin-top:8px}
+.emptyFriends{font-size:15px;color:var(--fog)}
+.resume{width:100%;justify-content:start;gap:13px;text-align:left;font-size:17px;margin-top:8px}
+.resume small{display:block;color:var(--fog);font-size:13px}
+.resume .art{width:77px;height:58px;border-radius:12px;flex:none}
+.resume svg{margin-left:auto;border-radius:50%;width:36px;height:36px;background:#ffcf72;padding:9px;flex:none}
+.resume:hover svg{background:#ffbb4a}
+.game{border-radius:18px;background:#fffef9;padding:7px 7px 14px;border:1px solid var(--line);box-shadow:0 3px 7px #45270405}
+.game .cover{border-radius:13px}
+.game strong,.game .sub{margin-left:6px}
+.game strong{font-size:18px}
+.cards{gap:18px}
+article .heart{top:15px;right:15px}
+.playerCard{display:flex;align-items:center;gap:22px;color:white;background:linear-gradient(90deg,#123e30 5%,#123e30e8 42%,#123e3060),var(--cafe) right 53%/cover;border-radius:24px;padding:42px 5%}
+#bigPic{width:108px;height:108px;font-size:64px;border:4px solid #fffef2}
+.who{min-width:0;overflow-wrap:anywhere}
+#myName{font-size:32px}
+#myTag{color:#ffe0a1}
+.playerCard button{margin-left:auto;flex:none}
+#access{display:flex;gap:18px;justify-content:flex-end;margin:14px auto;flex-wrap:wrap}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.numbers>*{display:flex;flex-direction:column;gap:0;color:#666856;font-size:15px}
+.numbers>*+*{border-left:1px solid var(--line);border-radius:0}
+.numbers strong{color:var(--green);font-size:32px}
+.profileFriends{margin:22px auto 8px}
+#myFriends{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+#myFriends .friendRow{margin:0;border:0}
+#myFriends p{color:var(--fog)}
+.upload{display:flex;align-items:center;gap:14px;margin:18px auto 10px}
+#previewPic{width:76px;height:76px;font-size:46px}
+.inside .upload label{margin:0;color:var(--green);border:1px solid #98b3a3;padding:9px 15px;border-radius:12px;cursor:pointer}
+.upload label:focus-within{outline:2px solid var(--green)}
+.inside #upload{width:1px;height:1px;position:absolute;opacity:0;padding:0}
+#setup small{color:var(--fog)}
+dialog:has(#setup){width:min(480px,94vw);max-height:92dvh}
+@media(max-width:890px){
+ .account{padding:0}
+ nav button{font-size:12px;white-space:nowrap}
+ .cards{gap:12px}
+}
+@media(max-width:700px){
+ #rail{grid-template-columns:1fr;gap:10px;margin-top:14px}
+ #rail section{padding:10px 15px;border-radius:16px}
+ #rail .railTitle{min-height:24px}
+ #rail h2{font-size:17px}
+ #onlineFriends .onlineList{min-height:26px;margin-top:1px}
+ .resume{margin-top:4px;font-size:16px}
+ .resume .art{width:65px;height:48px}
+ .game strong{font-size:16px;margin-left:2px}
+ .game .sub{font-size:11px;gap:4px;margin-left:2px}
+ .game .stat{gap:3px}
+ .playerCard{padding:24px 18px;gap:14px;flex-wrap:wrap}
+ .playerCard button{width:100%;font-size:16px;height:40px}
+ #bigPic{width:78px;height:78px;font-size:45px}
+ .who{flex:1}
+ #myName{font-size:23px}
+ #access{justify-content:center;gap:8px}
+ .numbers{padding:12px 3px}
+ .numbers>*{font-size:12px}
+ .numbers strong{font-size:24px}
+}

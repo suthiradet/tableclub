@@ -20,14 +20,15 @@ export async function logout(){
   if(error) throw error
 }
 export async function load(uid) {
-  const [profile, favorites] = await Promise.all([
-    client.from('tc_profiles').select('nickname,avatar,handle').eq('user_id',uid).maybeSingle().throwOnError(),
-    client.from('tc_favorites').select('game_id').eq('user_id',uid).throwOnError()
+  const [profile, favorites,recent] = await Promise.all([
+    client.from('tc_profiles').select('nickname,avatar,handle,photo').eq('user_id',uid).maybeSingle().throwOnError(),
+    client.from('tc_favorites').select('game_id').eq('user_id',uid).throwOnError(),
+    client.from('tc_recent').select('game_id,opened_at,launches').eq('user_id',uid).order('opened_at',{ascending:false}).throwOnError()
   ])
-  return {avatar:profile.data?.avatar,handle:profile.data?.handle,name:profile.data?.nickname || 'สมาชิก',ids:favorites.data.map(row=>row.game_id)}
+  return {photo:profile.data?.photo,recent:recent.data,avatar:profile.data?.avatar,handle:profile.data?.handle,name:profile.data?.nickname || 'สมาชิก',ids:favorites.data.map(row=>row.game_id)}
 }
-export function rename(user_id,nickname,avatar,handle){
-  return client.from('tc_profiles').upsert({user_id,nickname,avatar,handle}).throwOnError()
+export function rename(user_id,nickname,avatar,handle,photo){
+  return client.from('tc_profiles').upsert({user_id,nickname,avatar,handle,photo}).throwOnError()
 }
 export function favorite(user_id,game_id,add){
   const table=client.from('tc_favorites')
@@ -49,4 +50,10 @@ export async function social(op,peer='',payload=''){
   const {data,error}=await client.rpc('tc_social',{op,peer,payload})
   if(error)throw error
   return data
+}
+
+export async function launch(game) {
+  const {data,error}=await client.rpc('tc_launch',{game})
+  if(error)throw error
+  return Array.isArray(data)?data[0]:data
 }

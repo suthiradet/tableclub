@@ -21,10 +21,80 @@ const dialog=$('dialog')
 function toast(s){clearTimeout(timer);$('#notice').textContent=s;timer=setTimeout(()=>$('#notice').textContent='',2200)}
 const faces=['🐱','🐶','🦊','🐼','🐸','🐰','🐯','🐻']
 let portrait=read('avatar',0),handle='',googleReady=false
+let photo=read('photo',null),recent=read('recent',[])
+function drawPhoto(el,url,number){
+  el.textContent=faces[number]||faces[0]
+  if(url?.startsWith('data:image/jpeg;base64,')){
+    const image=document.createElement('img')
+    image.alt='';image.src=url;el.replaceChildren(image)
+  }
+}
+function dashboard(){
+  const personal=view==='profile'&&!$('#search').value.trim()
+  $('#player').hidden=!personal
+  $('#catalog').hidden=personal
+  $('#rail').hidden=!personal&&$('#hero').hidden
+  $('#rail').classList.toggle('personal',personal)
+  $('#myName').textContent=username
+  $('#myTag').textContent=member?(handle?'@'+handle:'สมาชิก TableClub'):'ผู้เยี่ยมชม'
+  $('#nLikes').textContent=fav.size
+  $('#nOpens').textContent=recent.reduce((n,r)=>n+r.launches,0)
+  $('#access').innerHTML=member?'<button class="plain" data-do="logout">ออกจากระบบ</button>':
+    (googleReady?'<button class="green" data-do="google">เข้าสู่ระบบด้วย Google</button>':'')+'<button class="plain" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>'
+  $('#recent').innerHTML='<div class="railTitle"><h2>'+(recent.length?'เล่นล่าสุด':'เริ่มเล่น')+'</h2></div><div class="recentList">'+
+    (recent.length?recent:[{game_id:0}]).filter(r=>r.game_id===0).map(r=>{
+      const date=r.opened_at?new Date(r.opened_at):null
+      const hint=date&&Number.isFinite(+date)?'เปิดล่าสุด '+date.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'เกมคำศัพท์ · 2–4 คน'
+      return '<button class="resume" data-do="launch"><span class="art a0"></span><span>ครอสเวิร์ดคาเฟ่<small>'+hint+'</small></span>'+icon('play')+'</button>'
+    }).join('')+'</div>'
+}
+function launchGame(url){
+  const version=generation
+  const child=window.open(url+'#tableclub','_blank')
+  if(!child)return toast('โปรดอนุญาตให้เปิดแท็บเกม')
+  dialog.close()
+  const origin=new URL(url).origin
+  function receive(event){
+    if(event.source!==child||event.origin!==origin||event.data?.type!=='crossword:ready')return
+    cleanup()
+    if(version===generation)child.postMessage({type:'tableclub:profile',name:username,portrait:photo??portrait},origin)
+  }
+  const expiry=setTimeout(cleanup,180000)
+  function cleanup(){window.removeEventListener('message',receive);clearTimeout(expiry)}
+  window.addEventListener('message',receive)
+  function update(record){
+    if(version!==generation)return
+    recent=[record,...recent.filter(r=>r.game_id!==0)]
+    if(!member)save('recent',recent)
+    dashboard()
+  }
+  if(member)cloud.launch(0).then(update).catch(()=>toast('บันทึกประวัติการเปิดเกมไม่ได้'))
+  else update({game_id:0,opened_at:new Date().toISOString(),launches:(recent.find(r=>r.game_id===0)?.launches||0)+1})
+}
+async function thumbnail(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error()
+  const image=await createImageBitmap(file)
+  try{
+    const size=Math.min(image.width,image.height)
+    const canvas=document.createElement('canvas')
+    for(const width of [96,72,56,40]){
+      canvas.width=canvas.height=width
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='#fff3dd';ctx.fillRect(0,0,width,width)
+      ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,width,width)
+      for(const quality of [.84,.68,.48]){
+        const data=canvas.toDataURL('image/jpeg',quality)
+        if(data.length<=3200)return data
+      }
+    }
+    throw Error()
+  }finally{image.close()}
+}
 function profile(){
   const face=$('.avatar')
   face.className='avatar portrait'
-  face.textContent=faces[portrait]||faces[0]
+  for(const item of [face,$('#bigPic'),$('.navPic')])drawPhoto(item,photo,portrait)
+  dashboard()
   $('#username').textContent=username;$('.account').title=username}
 function heart(id){return '<button class="heart" aria-label="เกมโปรด '+games[id].name+'" aria-pressed="'+fav.has(id)+'" data-fav="'+id+'">'+icon('heart')+'</button>'}
 function stat(g){return '<span class="stat">'+icon('users')+g.n+' คน</span>'}
@@ -35,13 +105,13 @@ function banner(){
 function filter(){
  const q=$('#search').value.trim().toLowerCase(),home=view==='home'&&!q
  $('#hero').hidden=!home;$('#see').hidden=!home
- network.render()
+ dashboard();network.render()
  $('#chips').classList.toggle('browse',!home)
  $('h1').textContent=q?'ผลการค้นหา':home?'เกมแนะนำ':view==='fav'?'เกมโปรด':category?categories[category]:'สำรวจเกม'
  $('#count').textContent=fav.size||''
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view&&!q?'page':'false'))
  document.querySelectorAll('.categories').forEach(group=>{group.innerHTML=categories.map((c,i)=>'<button data-cat="'+i+'" aria-pressed="'+(category===i)+'"><span class="dot c'+i+'"></span>'+c+'</button>').join('')})
- const list=(home?[...games.slice(1),games[0]]:games).filter(g=>(view!=='fav'||fav.has(g.id))&&(!category||g.cat===category)&&(g.name+' '+g.en+' '+categories[g.cat]).toLowerCase().includes(q))
+ const list=(home?[games[0],...games.slice(1).sort((a,b)=>Number(fav.has(b.id))-Number(fav.has(a.id)))]:games).filter(g=>(view!=='fav'||fav.has(g.id))&&(!category||g.cat===category)&&(g.name+' '+g.en+' '+categories[g.cat]).toLowerCase().includes(q))
  $('#games').innerHTML=list.map(g=>'<article><button class="game" data-game="'+g.id+'"><span class="cover art a'+g.id+'">'+(g.id?'<span class="soon">เร็ว ๆ นี้</span>':'')+'</span><strong>'+g.name+'</strong><span class="sub">'+stat(g)+'<b></b>'+categories[g.cat]+'</span></button>'+heart(g.id)+'</article>').join('')||'<div class="empty">'+icon('gamepad')+'<h2>'+(q?'ไม่พบเกมที่ค้นหา':view==='fav'?'ยังไม่มีเกมโปรดในรายการนี้':'ไม่พบเกม')+'</h2><button class="green" data-view="all">ดูเกมทั้งหมด</button></div>'
 }
 function modal(html){$('#details').innerHTML=html;if(!dialog.open)dialog.showModal()}
@@ -62,13 +132,14 @@ async function switchAccount(user,force=false){
   if(!force && member?.id===user?.id)return
   const version=++generation
   network.reset(null)
+  photo=user?null:read('photo',null);recent=user?[]:read('recent',[])
   member=user;failed=false;loading=!!user
   dialog.close()
   if(!user)return displayAccount(read('name','ผู้เล่น'),read('favorites',[]),read('avatar',0))
   displayAccount('กำลังโหลด…',[])
   try{
     const data=await cloud.load(user.id)
-    if(version===generation){displayAccount(data.name,data.ids,data.avatar,data.handle);network.reset(user.id,handle)}
+    if(version===generation){photo=data.photo??null;recent=data.recent||[];displayAccount(data.name,data.ids,data.avatar,data.handle);network.reset(user.id,handle)}
   }catch{
     if(version===generation){failed=true;displayAccount('ลองอีกครั้ง',[])}
   }finally{if(version===generation)loading=false}
@@ -95,7 +166,7 @@ function problem(message){
 }
 function form(action){
  const url='https://crossword-webgame.onrender.com/'
- if(action==='launch')return window.open(url,'_blank','noopener')
+ if(action==='launch')return launchGame(url)
  if(action==='google')return cloud.google().catch(()=>problem('เชื่อมต่อ Google ไม่สำเร็จ'))
  if(action==='login')return showLogin()
  if(action==='logout')return Promise.resolve(network.offline()).then(()=>cloud.logout()).catch(()=>problem('ออกจากระบบไม่ได้ กรุณาลองอีกครั้ง'))
@@ -106,7 +177,24 @@ function form(action){
  const picker='<fieldset class="faces"><legend>รูปโปรไฟล์</legend>'+faces.map((face,i)=>'<label><input type="radio" name="portrait" aria-label="'+face+'" value="'+i+'" '+(i===portrait?'checked':'')+'><span>'+face+'</span></label>').join('')+'</fieldset>'
  const tag=member?'<label>ชื่อผู้ใช้ (ไม่บังคับ)<input id="handle" pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" autocapitalize="none" placeholder="อังกฤษ ตัวเลข หรือ _ จำนวน 3–20 ตัว"></label><small>คนที่ค้นหาชื่อผู้ใช้ตรงกันจะเห็นชื่อและรูปของคุณ เพื่อนจะเห็นสถานะออนไลน์</small>':''
  const google=cloud.enabled?'<div id="oauth" '+(googleReady?'':'hidden')+'><button type="button" class="outline" data-do="google">เข้าสู่ระบบด้วย Google</button><a href="privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a></div>':''
- modal('<form class="inside" id="setup"  ><h2 id="heading">โปรไฟล์ของฉัน</h2>'+picker+'<label>ชื่อที่แสดง<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label>'+tag+'<button class="green">บันทึกโปรไฟล์</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+google+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
+ modal('<form class="inside" id="setup"  ><h2 id="heading">แก้ไขโปรไฟล์</h2><div class="upload"><span id="previewPic"></span><label>เลือกรูปจากเครื่อง<input type="file" id="upload" accept="image/png,image/jpeg,image/webp"></label></div><small>JPG, PNG หรือ WebP ไม่เกิน 8 MB · เลือกอีโมจิเพื่อเปลี่ยนรูป</small>'+picker+'<label>ชื่อที่แสดง<input id="name" required maxlength="16" placeholder="ใส่ชื่อเล่น" autocomplete="nickname"></label>'+tag+'<button class="green">บันทึกโปรไฟล์</button>'+(member?'<p id="email"></p>'+exit:'<p>ผู้เยี่ยมชม · เก็บชื่อและเกมโปรดในเครื่องนี้</p>'+google+(cloud.enabled?'<button class="outline" type="button" data-do="login">เข้าสู่ระบบทีมทดสอบ</button>':''))+'</form>')
+ let draft=photo,revision=0
+ const preview=$('#previewPic'),submit=$('#setup .green')
+ drawPhoto(preview,draft,portrait)
+ $('#upload').onchange=async e=>{
+   const file=e.target.files[0];if(!file)return
+   const id=++revision;submit.disabled=true
+   try{
+     const next=await thumbnail(file)
+     if(id!==revision||!preview.isConnected)return
+     draft=next;drawPhoto(preview,draft,portrait)
+     $('#problem')?.remove()
+   }catch{if(preview.isConnected)problem('อ่านรูปไม่ได้ กรุณาเลือกรูป JPG, PNG หรือ WebP ไม่เกิน 8 MB')}
+   finally{if(id===revision)submit.disabled=false;e.target.value=''}
+ }
+ for(const input of document.querySelectorAll('.faces input'))input.onclick=()=>{
+   revision++;submit.disabled=false;draft=null;drawPhoto(preview,null,Number(input.value))
+ }
  if(member)$('#handle').value=handle
  if(member)$('#email').textContent=member.email
  $('#name').value=username==='ผู้เล่น'?'':username
@@ -119,10 +207,10 @@ function form(action){
   try{
     const pic=Number(e.target.elements.portrait.value)
     const nextHandle=member?$('#handle').value.toLowerCase():''
-    if(member)await cloud.rename(member.id,n,pic,nextHandle||null)
-    else {save('name',n);save('avatar',pic)}
+    if(member)await cloud.rename(member.id,n,pic,nextHandle||null,draft)
+    else {save('name',n);save('avatar',pic);save('photo',draft)}
     if(version!==generation)return
-    portrait=pic;handle=nextHandle;if(member)network.reset(member.id,handle);username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกโปรไฟล์แล้ว')
+    photo=draft;portrait=pic;handle=nextHandle;if(member)network.reset(member.id,handle);username=n;profile();if(button.isConnected)dialog.close();toast('บันทึกโปรไฟล์แล้ว')
   }catch(err){problem(err.code==='23505'?'ชื่อผู้ใช้นี้มีคนใช้แล้ว':'บันทึกโปรไฟล์ไม่ได้ ลองอีกครั้ง')}
   finally{button.disabled=false}
  }
@@ -162,4 +250,4 @@ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 const network=friends({modal,faces,profile:()=>form('profile'),toast})
 profile();banner();filter()
 if(cloud.enabled)cloud.start(switchAccount).catch(()=>toast('เชื่อมระบบสมาชิกไม่ได้ ใช้โหมดผู้เยี่ยมชม'))
-if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok;if($('#oauth'))$('#oauth').hidden=!ok}).catch(()=>{})
+if(cloud.enabled)cloud.googleEnabled().then(ok=>{googleReady=ok;dashboard();if($('#oauth'))$('#oauth').hidden=!ok}).catch(()=>{})

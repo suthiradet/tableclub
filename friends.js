@@ -8,7 +8,7 @@ export function friends({modal,faces,profile,toast}) {
   let user=null,tag='',people=[],epoch=0,thread='',timer,chatTimer,playing=false,serial=0,chatSerial=0
   const find=id=>people.find(p=>p.id===id)
   const status=p=>p.playing?'กำลังเล่นครอสเวิร์ด':p.online?'ออนไลน์':'ออฟไลน์'
-  const face=p=>'<span class="friendFace '+(p.online?'online':'')+'">'+faces[p.avatar]+'</span>'
+  const face=p=>'<span class="friendFace '+(p.online?'online':'')+'">'+(p.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(p.photo)+'">':faces[p.avatar])+'</span>'
   const identity=p=>face(p)+'<span class="identity"><b>'+esc(p.name)+'</b><small>'+esc(p.handle?'@'+p.handle:'ไม่มีชื่อผู้ใช้')+'</small></span>'
   function notify(s){
     const msg=$('#socialNote')
@@ -31,8 +31,13 @@ export function friends({modal,faces,profile,toast}) {
     const count=people.reduce((n,p)=>n+(p.state==='in'?1:p.unread),0)
     badge.textContent=count||''
     const online=people.filter(p=>p.state==='friend'&&p.online)
-    strip.hidden=!online.length||!$('#see')||$('#see').hidden
-    strip.innerHTML=online.length?'<strong>เพื่อนออนไลน์ · '+online.length+'</strong><div>'+online.map(p=>btn('chat',face(p)+esc(p.name)+(p.playing?' · ครอสเวิร์ด':''),p.id)).join('')+'</div>':''
+    const all=people.filter(p=>p.state==='friend')
+    $('#nFriends').textContent=all.length
+    $('#myFriends').innerHTML=all.map(row).join('')||'<p>เพิ่มเพื่อนด้วยชื่อผู้ใช้ แล้วเริ่มแชตกันได้เลย</p>'
+    strip.hidden=$('#see').hidden
+    strip.innerHTML='<div class="railTitle"><h2>เพื่อนออนไลน์ <em>'+online.length+'</em></h2>'+btn('open',user?'ดูเพื่อน':'เข้าสู่ระบบ')+'</div><div class="onlineList">'+
+      (online.length?online.map(p=>btn('chat',face(p)+esc(p.name)+(p.playing?' · ครอสเวิร์ด':''),p.id)).join(''):
+        '<span class="emptyFriends">'+(user?'ยังไม่มีเพื่อนออนไลน์':'เข้าสู่ระบบเพื่อดูว่าใครพร้อมเล่น')+'</span>')+'</div>'
     if(!$('#people'))return
     $('#people').innerHTML=[['in','คำขอที่ได้รับ'],['friend','เพื่อนของฉัน'],['out','ส่งคำขอแล้ว']].map(([key,label])=>{
       const list=people.filter(p=>p.state===key)
